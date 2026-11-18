@@ -19,6 +19,18 @@ internal object SearchService2Wrapper: SearchService2() {
         return super.getSearch(searchText, options)
     }
 
+    override fun getSearch(
+        searchText: String?,
+        options: Int,
+        saveSearchHistory: Boolean
+    ): List<MediaGroup>? {
+        if (saveSearchHistory) {
+            saveTagIfNeeded(searchText)
+        }
+
+        return super.getSearch(searchText, options, saveSearchHistory)
+    }
+
     override fun getSearchTags(searchText: String?): List<String>? {
         val result = super.getSearchTags(searchText)
 

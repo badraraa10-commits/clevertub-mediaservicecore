@@ -18,6 +18,9 @@ public interface MediaItem {
     int getPercentWatched();
     int getStartTimeSeconds();
     String getAuthor();
+    default String getAuthorBadgeType() {
+        return null;
+    }
     String getFeedbackToken();
     String getFeedbackToken2();
     FeedbackEndpoint getFeedbackEndpoint();
@@ -39,6 +42,9 @@ public interface MediaItem {
      * Additional video info such as user, published etc.
      */
     CharSequence getSecondTitle();
+    default CharSequence getViewCountText() {
+        return null;
+    }
     String getVideoId();
     /**
      * Mime content type.<br/>

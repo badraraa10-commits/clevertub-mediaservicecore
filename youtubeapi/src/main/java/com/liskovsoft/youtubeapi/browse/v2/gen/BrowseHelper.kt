@@ -50,6 +50,11 @@ internal fun BrowseResult.getChips(): List<ChipItemWrapper?>? = getRootTab()?.ge
 internal fun BrowseResult.getTitle(): String? =
     getRootTab()?.title ?: (header?.playlistHeaderRenderer ?: header?.musicHeaderRenderer)?.getTitle() ?: getChips()?.getOrNull(0)?.getTitle()
 internal fun BrowseResult.isPlaylist(): Boolean = header?.playlistHeaderRenderer != null
+internal fun BrowseResult.getChannelBannerUrl(): String? =
+    header?.pageHeaderRenderer?.content?.pageHeaderViewModel?.banner?.imageBannerViewModel
+        ?.image?.sources?.filterNotNull()?.maxByOrNull { it.width?.toIntOrNull() ?: 0 }?.url
+        ?: header?.c4TabbedHeaderRenderer?.banner?.thumbnails?.filterNotNull()
+            ?.maxByOrNull { it.width?.toIntOrNull() ?: 0 }?.url
 internal fun BrowseResult.isHome(): Boolean = getTabs()?.getOrNull(0)?.getItems() != null
 internal fun BrowseResult.getRedirectBrowseId(): String? = onResponseReceivedActions?.firstNotNullOfOrNull { it?.navigateAction?.endpoint?.getBrowseId() }
 private fun BrowseResult.getRootTab() = getTabs()?.firstNotNullOfOrNull { if (it?.content != null) it else null }

@@ -47,6 +47,7 @@ public class YouTubeMediaItem implements MediaItem {
     private int mPercentWatched = -1;
     private int mStartTimeSeconds;
     private String mAuthor;
+    private String mAuthorBadgeType;
     private String mVideoPreviewUrl;
     private int mPlaylistIndex;
     private String mReloadPageKey;
@@ -128,6 +129,7 @@ public class YouTubeMediaItem implements MediaItem {
         video.mPercentWatched = item.getPercentWatched();
         video.mStartTimeSeconds = item.getStartTimeSeconds();
         video.mAuthor = item.getUserName();
+        video.mAuthorBadgeType = item.getAuthorBadgeType();
         video.mVideoPreviewUrl = item.getRichThumbnailUrl();
         video.mIsLive = item.isLive();
         video.mIsShorts = item.isShorts();
@@ -165,6 +167,7 @@ public class YouTubeMediaItem implements MediaItem {
         video.mPercentWatched = item.getPercentWatched();
         video.mStartTimeSeconds = item.getStartTimeSeconds();
         video.mAuthor = Helpers.toString(item.getUserName());
+        video.mAuthorBadgeType = item.getAuthorBadgeType();
         video.mVideoPreviewUrl = item.getRichThumbnailUrl();
         video.mIsLive = item.isLive();
         video.mIsUpcoming = item.isUpcoming();
@@ -196,6 +199,7 @@ public class YouTubeMediaItem implements MediaItem {
         video.mBadgeText = item.getLengthText();
         video.mPercentWatched = item.getPercentWatched();
         video.mAuthor = item.getUserName();
+        video.mAuthorBadgeType = item.getAuthorBadgeType();
         video.mVideoPreviewUrl = item.getRichThumbnailUrl();
 
         addCommonProps(video);
@@ -212,6 +216,7 @@ public class YouTubeMediaItem implements MediaItem {
         video.mCardImageUrl = YouTubeHelper.findOptimalResThumbnailUrl(item.getThumbnails());
         video.mBackgroundImageUrl = YouTubeHelper.findHighResThumbnailUrl(item.getThumbnails());
         video.mChannelId = item.getChannelId();
+        video.mAuthorBadgeType = item.getAuthorBadgeType();
 
         addCommonProps(video);
 
@@ -491,6 +496,11 @@ public class YouTubeMediaItem implements MediaItem {
     @Override
     public String getAuthor() {
         return mAuthor;
+    }
+
+    @Override
+    public String getAuthorBadgeType() {
+        return mAuthorBadgeType;
     }
 
     public void setAuthor(String author) {

@@ -32,11 +32,14 @@ public interface ContentService {
     void enableHistory(boolean enable);
     void clearHistory();
     void clearSearchHistory();
+    void saveSearchHistory(String searchText);
     void removeSearchTag(String tag);
 
     // RxJava interfaces
     Observable<List<MediaGroup>> getSearchObserve(String searchText);
     Observable<List<MediaGroup>> getSearchObserve(String searchText, int options);
+    Observable<List<MediaGroup>> getSearchObserve(
+            String searchText, int options, boolean saveSearchHistory);
     Observable<List<String>> getSearchTagsObserve(String searchText);
     Observable<MediaGroup> getSubscriptionsObserve();
     Observable<MediaGroup> getRssFeedObserve(String... channelIds);
@@ -56,6 +59,9 @@ public interface ContentService {
     Observable<List<MediaGroup>> getNewsObserve();
     Observable<List<MediaGroup>> getGamingObserve();
     Observable<List<MediaGroup>> getChannelObserve(String channelId);
+    Observable<String> getChannelBannerUrlObserve(String channelId);
+    Observable<String> getChannelDescriptionObserve(String channelId);
+    Observable<String> getChannelArtistLogoUrlObserve(String artistName, List<String> videoTitles);
     Observable<List<MediaGroup>> getChannelObserve(MediaItem item);
     Observable<List<MediaGroup>> getChannelSortingOptionsObserve(String channelId);
     Observable<List<MediaGroup>> getChannelSortingOptionsObserve(MediaItem item);

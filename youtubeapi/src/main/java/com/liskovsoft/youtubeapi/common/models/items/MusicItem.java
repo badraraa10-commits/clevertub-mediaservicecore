@@ -35,6 +35,12 @@ public class MusicItem {
     private int mPercentWatched;
     @JsonPath("$.richThumbnail.movingThumbnailRenderer.movingThumbnailDetails.thumbnails[0].url")
     private String mRichThumbnailUrl;
+    @JsonPath("$.ownerBadges[*].metadataBadgeRenderer.style")
+    private List<String> mOwnerBadgeStyles;
+    @JsonPath("$.ownerBadges[*].metadataBadgeRenderer.tooltip")
+    private List<String> mOwnerBadgeTooltips;
+    @JsonPath("$.ownerBadges[*].metadataBadgeRenderer.label")
+    private List<String> mOwnerBadgeLabels;
 
     public String getVideoId() {
         return mVideoId;
@@ -106,5 +112,9 @@ public class MusicItem {
 
     public String getRichThumbnailUrl() {
         return mRichThumbnailUrl;
+    }
+
+    public String getAuthorBadgeType() {
+        return VideoItem.findAuthorBadgeType(mOwnerBadgeStyles, mOwnerBadgeTooltips, mOwnerBadgeLabels);
     }
 }

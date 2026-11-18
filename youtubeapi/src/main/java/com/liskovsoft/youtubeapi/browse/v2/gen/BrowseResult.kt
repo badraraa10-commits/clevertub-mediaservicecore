@@ -4,6 +4,7 @@ import com.liskovsoft.youtubeapi.common.models.gen.MenuWrapper
 import com.liskovsoft.youtubeapi.common.models.gen.NavigationEndpointItem
 import com.liskovsoft.youtubeapi.common.models.gen.PlaylistItem
 import com.liskovsoft.youtubeapi.common.models.gen.ResponseContext
+import com.liskovsoft.youtubeapi.common.models.gen.ThumbnailItem
 import com.liskovsoft.youtubeapi.next.v2.gen.EngagementPanel
 
 /**
@@ -26,9 +27,32 @@ internal data class BrowseResult(
     }
     data class Header(
         val playlistHeaderRenderer: PlaylistItem?,
-        val musicHeaderRenderer: PlaylistItem?
+        val musicHeaderRenderer: PlaylistItem?,
+        val pageHeaderRenderer: PageHeaderRenderer? = null,
+        val c4TabbedHeaderRenderer: C4TabbedHeaderRenderer? = null
     )
 }
+
+internal data class PageHeaderRenderer(
+    val content: Content?
+) {
+    data class Content(
+        val pageHeaderViewModel: PageHeaderViewModel?
+    )
+    data class PageHeaderViewModel(
+        val banner: Banner?
+    )
+    data class Banner(
+        val imageBannerViewModel: ImageBannerViewModel?
+    )
+    data class ImageBannerViewModel(
+        val image: ThumbnailItem?
+    )
+}
+
+internal data class C4TabbedHeaderRenderer(
+    val banner: ThumbnailItem?
+)
 
 internal data class Tab(
     val tabRenderer: TabRenderer?,

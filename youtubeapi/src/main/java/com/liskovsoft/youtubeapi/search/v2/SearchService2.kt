@@ -26,12 +26,17 @@ internal open class SearchService2 {
     }
 
     open fun getSearch(searchText: String?, options: Int): List<MediaGroup>? {
+        return getSearch(searchText, options, true)
+    }
+
+    open fun getSearch(searchText: String?, options: Int, saveSearchHistory: Boolean): List<MediaGroup>? {
         val wrapper: Call<SearchResult?> =
             mSearchApi.getSearchResult(SearchApiHelper.getSearchQuery(searchText, options), mAppService.visitorData)
         // NOTE: a Call is single-shot. Retrofit's OkHttpCall.execute() sets executed=true before
         // dispatching, so reusing the same instance makes the anonymous retry throw
         // IllegalStateException("Already executed.") instead of falling back. clone() gives a fresh one.
-        val searchResult = RetrofitHelper.get(wrapper) ?: RetrofitHelper.get(wrapper.clone(), false)
+        val searchResult = RetrofitHelper.get(wrapper, saveSearchHistory) ?:
+            RetrofitHelper.get(wrapper.clone(), false)
 
 
         if (searchResult == null) {
@@ -103,4 +108,5 @@ internal open class SearchService2 {
     open fun removeTag(tag: String?) {
         // NOP
     }
+
 }

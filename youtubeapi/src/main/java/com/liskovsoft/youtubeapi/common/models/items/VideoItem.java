@@ -57,6 +57,12 @@ public class VideoItem {
     private TextItem mBadgeText;
     @JsonPath("$.badges[0].metadataBadgeRenderer.label")
     private String mDescBadgeText;
+    @JsonPath("$.ownerBadges[*].metadataBadgeRenderer.style")
+    private List<String> mOwnerBadgeStyles;
+    @JsonPath("$.ownerBadges[*].metadataBadgeRenderer.tooltip")
+    private List<String> mOwnerBadgeTooltips;
+    @JsonPath("$.ownerBadges[*].metadataBadgeRenderer.label")
+    private List<String> mOwnerBadgeLabels;
     // Sometimes live video contains percent watched as first item
     @JsonPath({"$.thumbnailOverlays[0].thumbnailOverlayTimeStatusRenderer.style",
                "$.thumbnailOverlays[1].thumbnailOverlayTimeStatusRenderer.style"})
@@ -167,6 +173,35 @@ public class VideoItem {
      */
     public String getDescBadgeText() {
         return mDescBadgeText;
+    }
+
+    public String getAuthorBadgeType() {
+        return findAuthorBadgeType(mOwnerBadgeStyles, mOwnerBadgeTooltips, mOwnerBadgeLabels);
+    }
+
+    public static String findAuthorBadgeType(
+            List<String> styles, List<String> tooltips, List<String> labels) {
+        int badgeCount = Math.max(styles == null ? 0 : styles.size(),
+                Math.max(tooltips == null ? 0 : tooltips.size(), labels == null ? 0 : labels.size()));
+        for (int i = 0; i < badgeCount; i++) {
+            String style = styles != null && i < styles.size() ? styles.get(i) : "";
+            String tooltip = tooltips != null && i < tooltips.size() ? tooltips.get(i) : "";
+            String label = labels != null && i < labels.size() ? labels.get(i) : "";
+            String badge = ((style == null ? "" : style) + " " +
+                    (tooltip == null ? "" : tooltip) + " " +
+                    (label == null ? "" : label)).toUpperCase(java.util.Locale.ROOT);
+            if (badge.contains("VERIFIED_ARTIST") || badge.contains("OFFICIAL_ARTIST") ||
+                    badge.contains("MUSIC")) {
+                return "music";
+            }
+            if (badge.contains("GAMING") || badge.contains("GAME")) {
+                return "gaming";
+            }
+            if (badge.contains("VERIFIED")) {
+                return "verified";
+            }
+        }
+        return null;
     }
 
     /**

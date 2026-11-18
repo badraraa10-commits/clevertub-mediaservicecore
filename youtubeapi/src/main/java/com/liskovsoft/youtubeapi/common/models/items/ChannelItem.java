@@ -19,6 +19,12 @@ public class ChannelItem {
     private String mVideoCount2;
     @JsonPath({"$.subscriberCountText.simpleText", "$.subscriberCountText.runs[0].text"})
     private String mSubscriberCountText;
+    @JsonPath("$.ownerBadges[*].metadataBadgeRenderer.style")
+    private List<String> mOwnerBadgeStyles;
+    @JsonPath("$.ownerBadges[*].metadataBadgeRenderer.tooltip")
+    private List<String> mOwnerBadgeTooltips;
+    @JsonPath("$.ownerBadges[*].metadataBadgeRenderer.label")
+    private List<String> mOwnerBadgeLabels;
 
     public List<Thumbnail> getThumbnails() {
         return mThumbnails;
@@ -46,5 +52,9 @@ public class ChannelItem {
 
     public String getSubscriberCountText() {
         return mSubscriberCountText;
+    }
+
+    public String getAuthorBadgeType() {
+        return VideoItem.findAuthorBadgeType(mOwnerBadgeStyles, mOwnerBadgeTooltips, mOwnerBadgeLabels);
     }
 }

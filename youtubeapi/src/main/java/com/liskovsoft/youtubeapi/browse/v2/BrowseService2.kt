@@ -6,6 +6,7 @@ import com.liskovsoft.youtubeapi.browse.v2.gen.*
 import com.liskovsoft.youtubeapi.common.helpers.AppClient
 import com.liskovsoft.youtubeapi.common.models.impl.mediagroup.*
 import com.liskovsoft.googlecommon.common.helpers.RetrofitHelper
+import com.liskovsoft.sharedutils.okhttp.OkHttpManager
 import com.liskovsoft.youtubeapi.common.helpers.PostDataHelper
 import com.liskovsoft.youtubeapi.common.models.gen.ItemWrapper
 import com.liskovsoft.youtubeapi.common.models.gen.getPlaylistId
@@ -13,6 +14,59 @@ import com.liskovsoft.youtubeapi.common.models.impl.mediaitem.ShortsMediaItem
 import com.liskovsoft.youtubeapi.next.v2.gen.getItems
 import com.liskovsoft.youtubeapi.next.v2.gen.getContinuationToken
 import com.liskovsoft.youtubeapi.next.v2.gen.getShelves
+import com.google.gson.Gson
+import com.google.gson.JsonArray
+import com.google.gson.JsonElement
+import com.google.gson.JsonObject
+import org.json.JSONArray
+import org.json.JSONObject
+import okhttp3.Request
+import java.net.URLEncoder
+import java.text.Normalizer
+import java.util.Locale
+
+internal fun parseArtistLogoUrl(html: String): String? {
+    val marker = html.indexOf("id=\"serialized-server-data\"")
+    if (marker < 0) return null
+    val start = html.indexOf('>', marker) + 1
+    val end = html.indexOf("</script>", start)
+    if (start <= 0 || end < 0) return null
+
+    val root = Gson().fromJson(html.substring(start, end), JsonElement::class.java)
+    val artist = findArtistLogo(root) ?: return null
+    val logo = artist.get("artistLogo")
+        ?.takeIf { it.isJsonObject }
+        ?.asJsonObject
+        ?.get("dictionary")
+        ?.takeIf { it.isJsonObject }
+        ?.asJsonObject ?: return null
+    val width = logo.get("width")?.asInt ?: 0
+    val height = logo.get("height")?.asInt ?: 0
+    val url = logo.get("url")?.asString.orEmpty()
+    if (width <= 0 || height <= 0 || url.isBlank()) return null
+
+    return url.replace("{w}", "1000")
+        .replace("{h}", (1000L * height / width).toString())
+        .replace("{f}", "png")
+        .replace("{c}", "bb")
+}
+
+private fun findArtistLogo(node: JsonElement?): JsonObject? {
+    when (node) {
+        is JsonObject -> {
+            if (node.has("artistLogo")) return node
+            for ((_, value) in node.entrySet()) {
+                findArtistLogo(value)?.let { return it }
+            }
+        }
+        is JsonArray -> {
+            for (value in node) {
+                findArtistLogo(value)?.let { return it }
+            }
+        }
+    }
+    return null
+}
 
 internal open class BrowseService2 {
     private val mBrowseApi = RetrofitHelper.create(BrowseApi::class.java)
@@ -351,7 +405,223 @@ internal open class BrowseService2 {
     }
 
     open fun getChannel(channelId: String?, params: String?): Pair<List<MediaGroup?>?, String?>? {
-        return getChannelTV(channelId, params) ?: getChannelWeb(channelId)?.let { Pair(it, null) }
+        return getChannelTabWeb(channelId, params)
+            ?: getChannelTV(channelId, params)
+            ?: getChannelWeb(channelId)?.let { Pair(it, null) }
+    }
+
+    private fun getChannelTabWeb(channelId: String?, params: String?): Pair<List<MediaGroup?>, String?>? {
+        if (channelId.isNullOrEmpty() || params.isNullOrEmpty()) {
+            return null
+        }
+
+        val homeResult = getBrowseRedirect(channelId) {
+            val home = mBrowseApi.getBrowseResult(BrowseApiHelper.getChannelHomeQuery(AppClient.WEB, it))
+            RetrofitHelper.get(home)
+        }
+        val tab = homeResult?.getTabs()?.firstOrNull {
+            normalizeChannelTabParams(it?.getParams()) == normalizeChannelTabParams(params)
+        }
+        val channelOptions = MediaGroupOptions.create(MediaGroup.TYPE_CHANNEL_UPLOADS, channelId)
+        val tabGroup = tab?.let { TabMediaGroup(it, channelOptions) }
+        if (tabGroup != null && !tabGroup.isEmpty()) {
+            return Pair(listOf(tabGroup), null)
+        }
+
+        val result = mBrowseApi.getBrowseResult(BrowseApiHelper.getChannelQuery(AppClient.WEB, channelId, params))
+        return RetrofitHelper.get(result)?.let {
+            val group = BrowseMediaGroup(it, channelOptions)
+            if (group.isEmpty()) null else Pair(listOf(group), null)
+        }
+    }
+
+    private fun normalizeChannelTabParams(params: String?): String? =
+        params?.replace("%3D", "=", ignoreCase = true)
+
+    fun getChannelBannerUrl(channelId: String?): String? {
+        if (channelId.isNullOrEmpty()) {
+            return null
+        }
+
+        val result = getBrowseRedirect(channelId) {
+            val home = mBrowseApi.getBrowseResult(BrowseApiHelper.getChannelHomeQuery(AppClient.WEB, it))
+            RetrofitHelper.get(home)
+        }
+        return result?.getChannelBannerUrl() ?: getChannelBannerUrlFromPage(channelId)
+    }
+
+    fun getChannelDescription(channelId: String?): String? {
+        if (channelId.isNullOrEmpty()) {
+            return null
+        }
+
+        return findChannelDescription(getChannelPageData(channelId))
+    }
+
+    fun getChannelArtistLogoUrl(artistName: String?, videoTitles: List<String>?): String? {
+        if (artistName.isNullOrBlank() || videoTitles.isNullOrEmpty()) {
+            return null
+        }
+
+        val nameKey = artistName.matchKey()
+        val titles = videoTitles.mapNotNull { it.toTrackMatchKey(artistName) }.toSet()
+        if (nameKey.isEmpty() || titles.isEmpty()) {
+            return null
+        }
+
+        val searchUrl = "https://itunes.apple.com/search?term=" +
+            URLEncoder.encode(artistName, "UTF-8") + "&entity=musicArtist&limit=5"
+        val searchJson = getPublicPage(searchUrl) ?: return null
+        val results = JSONObject(searchJson).optJSONArray("results") ?: return null
+
+        for (index in 0 until results.length()) {
+            val artist = results.optJSONObject(index) ?: continue
+            if (artist.optString("artistName").matchKey() != nameKey) continue
+            val artistId = artist.optLong("artistId")
+            if (artistId <= 0 || !sharesChannelTitles(artistId, titles)) continue
+
+            val artistPage = artist.optString("artistLinkUrl")
+                .substringBefore('?')
+                .takeIf { it.isNotBlank() }
+                ?: "https://music.apple.com/us/artist/$artistId"
+            val html = getPublicPage(artistPage) ?: return null
+            return parseArtistLogoUrl(html)
+        }
+
+        return null
+    }
+
+    private fun sharesChannelTitles(artistId: Long, channelTitles: Set<String>): Boolean {
+        val lookupUrl = "https://itunes.apple.com/lookup?id=$artistId&entity=song&limit=200"
+        val lookupJson = getPublicPage(lookupUrl) ?: return false
+        val tracks = JSONObject(lookupJson).optJSONArray("results") ?: return false
+        for (index in 0 until tracks.length()) {
+            val trackTitle = tracks.optJSONObject(index)?.optString("trackName") ?: continue
+            if (trackTitle.matchKey() in channelTitles) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun getPublicPage(url: String): String? {
+        val request = Request.Builder()
+            .url(url)
+            .header(
+                "User-Agent",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+                    "Chrome/131.0.0.0 Safari/537.36",
+            )
+            .build()
+        return OkHttpManager.instance().client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) return@use null
+            response.body()?.string()
+        }
+    }
+
+    private fun String.matchKey(): String =
+        Normalizer.normalize(this, Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "")
+            .lowercase(Locale.ROOT)
+            .replace(Regex("[^a-z0-9]+"), " ")
+            .trim()
+
+    private fun String.toTrackMatchKey(artistName: String): String {
+        var title = this
+            .replace(Regex("\\([^)]*\\)|\\[[^]]*]"), " ")
+            .replace(
+                Regex("(?i)\\b(official\\s+)?(music\\s+)?(video|audio|lyrics?|visualizer|live|hd|4k)\\b"),
+                " ",
+            )
+            .trim()
+        val normalizedArtist = artistName.matchKey()
+        val normalizedTitle = title.matchKey()
+        if (normalizedTitle.startsWith("$normalizedArtist ")) {
+            title = normalizedTitle.removePrefix("$normalizedArtist ")
+        } else {
+            title = normalizedTitle
+        }
+        return title.matchKey()
+    }
+
+    private fun getChannelBannerUrlFromPage(channelId: String): String? {
+        val pageData = getChannelPageData(channelId) ?: return null
+        return Gson().fromJson(pageData, BrowseResult::class.java).getChannelBannerUrl()
+    }
+
+    private fun getChannelPageData(channelId: String): JsonElement? {
+        val channelPath = if (channelId.startsWith("@")) channelId else "channel/$channelId"
+        val request = Request.Builder()
+            .url("https://www.youtube.com/$channelPath")
+            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36")
+            .build()
+
+        return OkHttpManager.instance().client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                throw IllegalStateException("Channel page request failed with HTTP ${response.code()}")
+            }
+
+            val html = response.body()?.string()
+                ?: throw IllegalStateException("Channel page response is empty")
+            val marker = "var ytInitialData = "
+            val dataStart = html.indexOf(marker)
+            if (dataStart < 0) {
+                return@use null
+            }
+
+            val jsonStart = dataStart + marker.length
+            val scriptEnd = html.indexOf("</script>", jsonStart)
+            val jsonEnd = html.lastIndexOf(';', scriptEnd)
+            if (scriptEnd < 0 || jsonEnd < jsonStart) {
+                return@use null
+            }
+
+            Gson().fromJson(html.substring(jsonStart, jsonEnd), JsonElement::class.java)
+        }
+    }
+
+    private fun findChannelDescription(node: JsonElement?): String? {
+        when (node) {
+            is JsonObject -> {
+                for (rendererName in listOf("channelMetadataRenderer", "c4TabbedHeaderRenderer", "pageHeaderViewModel")) {
+                    val renderer = node.get(rendererName)?.takeIf { it.isJsonObject }?.asJsonObject
+                    val description = renderer?.get("description")?.let(::getDescriptionText)
+                    if (!description.isNullOrBlank()) {
+                        return description
+                    }
+                }
+                for ((_, value) in node.entrySet()) {
+                    findChannelDescription(value)?.let { return it }
+                }
+            }
+            is JsonArray -> {
+                for (value in node) {
+                    findChannelDescription(value)?.let { return it }
+                }
+            }
+        }
+        return null
+    }
+
+    private fun getDescriptionText(value: JsonElement?): String? {
+        if (value == null || value.isJsonNull) {
+            return null
+        }
+        if (value.isJsonPrimitive) {
+            return value.asString
+        }
+        if (!value.isJsonObject) {
+            return null
+        }
+
+        val text = value.asJsonObject
+        text.get("simpleText")?.takeIf { it.isJsonPrimitive }?.asString?.let { return it }
+        text.get("content")?.takeIf { it.isJsonPrimitive }?.asString?.let { return it }
+        return text.get("runs")?.takeIf { it.isJsonArray }?.asJsonArray
+            ?.mapNotNull { run ->
+                run.takeIf { it.isJsonObject }?.asJsonObject?.get("text")
+                    ?.takeIf { it.isJsonPrimitive }?.asString
+            }?.joinToString("")
     }
 
     private fun getChannelWeb(channelId: String?, auth: Boolean = false): List<MediaGroup?>? {
@@ -367,19 +637,6 @@ internal open class BrowseService2 {
             val home = mBrowseApi.getBrowseResult(BrowseApiHelper.getChannelHomeQuery(AppClient.WEB, it))
             RetrofitHelper.get(home, auth)
         }
-
-        var shortTab: MediaGroup? = null
-
-        homeResult?.let { it.getTabs()?.drop(1)?.forEach { // skip first tab - Home (repeats Videos)
-            if (it?.title?.contains("Shorts") == true) { // move Shorts tab lower
-                shortTab = TabMediaGroup(it, channelOptions)
-                return@forEach
-            }
-            val title = it?.getTitle()
-            if (title != null && result.firstOrNull { it.title == title } == null) // only unique rows
-                result.add(TabMediaGroup(it, channelOptions)) } }
-
-        shortTab?.let { result.add(it) } // move Shorts tab lower
 
         homeResult?.let { it.getNestedShelves()?.forEach {
             val title = it?.getTitle()

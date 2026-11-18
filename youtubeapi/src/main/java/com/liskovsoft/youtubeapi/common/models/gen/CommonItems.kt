@@ -248,7 +248,8 @@ internal data class TileItem(
     val menu: MenuWrapper?,
     val contentId: String?,
     val contentType: String?,
-    val onLongPressCommand: OnLongPressCommand?
+    val onLongPressCommand: OnLongPressCommand?,
+    val ownerBadges: List<OwnerBadgeItem?>? = null
 ) {
     data class Metadata(
         val tileMetadataRenderer: TileMetadataRenderer?
@@ -325,6 +326,16 @@ internal data class TileMetadataRenderer(
     }
 }
 
+internal data class OwnerBadgeItem(
+    val metadataBadgeRenderer: OwnerBadgeMetadataRenderer?
+)
+
+internal data class OwnerBadgeMetadataRenderer(
+    val style: String?,
+    val tooltip: String?,
+    val label: String?
+)
+
 internal data class VideoItem(
     val thumbnail: ThumbnailItem?,
     val title: TextItem?,
@@ -342,7 +353,8 @@ internal data class VideoItem(
     val richThumbnail: RichThumbnailItem?,
     val thumbnailOverlays: List<ThumbnailOverlayItem?>?,
     val navigationEndpoint: NavigationEndpointItem?,
-    val lengthText: TextItem?
+    val lengthText: TextItem?,
+    val ownerBadges: List<OwnerBadgeItem?>? = null
 ) {
     data class BadgeItem(
         val liveBadge: LiveBadge?,
@@ -376,7 +388,8 @@ internal data class MusicItem(
     val tertiaryText: TextItem?,
     val navigationEndpoint: NavigationEndpointItem?,
     val lengthText: TextItem?,
-    val menu: MenuWrapper?
+    val menu: MenuWrapper?,
+    val ownerBadges: List<OwnerBadgeItem?>? = null
 )
 
 internal data class RadioItem(
@@ -394,7 +407,8 @@ internal data class ChannelItem(
     val displayName: TextItem?,
     val channelId: String?,
     val videoCountText: TextItem?,
-    val subscriberCountText: TextItem?
+    val subscriberCountText: TextItem?,
+    val ownerBadges: List<OwnerBadgeItem?>? = null
 )
 
 // Fully replace with VideoItem?
@@ -475,7 +489,8 @@ internal data class LockupItem(
     val contentImage: ContentImage?, // thumbnail
     val metadata: MetadataItem?, // title, subtitle, channelId
     val rendererContext: RendererContext?, // videoId
-    val contentId: String?
+    val contentId: String?,
+    val ownerBadges: List<OwnerBadgeItem?>? = null
 ) {
     data class ContentImage(
         val thumbnailViewModel: ThumbnailViewModel?,

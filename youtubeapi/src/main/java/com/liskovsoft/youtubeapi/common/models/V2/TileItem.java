@@ -73,6 +73,14 @@ public class TileItem {
     @JsonPath("$.contentType")
     private String mContentType;
 
+    @JsonPath("$.ownerBadges[*].metadataBadgeRenderer.style")
+    private List<String> mOwnerBadgeStyles;
+
+    @JsonPath("$.ownerBadges[*].metadataBadgeRenderer.tooltip")
+    private List<String> mOwnerBadgeTooltips;
+    @JsonPath("$.ownerBadges[*].metadataBadgeRenderer.label")
+    private List<String> mOwnerBadgeLabels;
+
     @JsonPath({"$.menu.menuRenderer.items[*].menuServiceItemRenderer.serviceEndpoint.feedbackEndpoint.feedbackToken",
             "$.onLongPressCommand.showMenuCommand.menu.menuRenderer.items[*].menuServiceItemRenderer.serviceEndpoint.feedbackEndpoint.feedbackToken"}) // v2 feedback token
     private List<String> mFeedbackToken;
@@ -99,6 +107,11 @@ public class TileItem {
 
     public String getUserName() {
         return mMetadata != null ? mMetadata.getUserName() : null;
+    }
+
+    public String getAuthorBadgeType() {
+        return com.liskovsoft.youtubeapi.common.models.items.VideoItem
+                .findAuthorBadgeType(mOwnerBadgeStyles, mOwnerBadgeTooltips, mOwnerBadgeLabels);
     }
 
     public String getPublishedTime() {

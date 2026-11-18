@@ -110,6 +110,32 @@ internal fun VideoItem.getStartTimeSeconds() = navigationEndpoint?.getStartTimeS
 internal fun VideoItem.getBadgeText() = thumbnailOverlays?.firstNotNullOfOrNull { it?.thumbnailOverlayTimeStatusRenderer?.text?.getText() } ?:
     badges?.firstNotNullOfOrNull { it?.liveBadge?.label?.getText() ?: it?.upcomingEventBadge?.label?.getText() }
 internal fun VideoItem.getUserName() = shortBylineText?.getText() ?: longBylineText?.getText()
+internal fun VideoItem.getAuthorBadgeType() =
+    ownerBadges.getAuthorBadgeType() ?: badges.getAuthorBadgeTypeFromVideoBadges()
+private fun List<OwnerBadgeItem?>?.getAuthorBadgeType(): String? {
+    val badges = this.orEmpty().mapNotNull { it?.metadataBadgeRenderer }
+    if (badges.isEmpty()) {
+        return null
+    }
+
+    return com.liskovsoft.youtubeapi.common.models.items.VideoItem.findAuthorBadgeType(
+        badges.map { it.style },
+        badges.map { it.tooltip },
+        badges.map { it.label }
+    )
+}
+private fun List<VideoItem.BadgeItem?>?.getAuthorBadgeTypeFromVideoBadges(): String? {
+    val badges = this.orEmpty().mapNotNull { it?.metadataBadgeRenderer }
+    if (badges.isEmpty()) {
+        return null
+    }
+
+    return com.liskovsoft.youtubeapi.common.models.items.VideoItem.findAuthorBadgeType(
+        badges.map { it.style },
+        null,
+        badges.map { it.label }
+    )
+}
 internal fun VideoItem.getPublishedTimeText() = publishedTimeText?.getText()
 internal fun VideoItem.getViewCount() = shortViewCountText?.getText() ?: viewCountText?.getText() ?: videoInfo?.getText()
 // No real date, just placeholder. We should do this themselves.
@@ -133,6 +159,7 @@ private fun VideoItem.getBadgeStyle() = thumbnailOverlays?.firstNotNullOfOrNull 
 
 internal fun MusicItem.getTitle() = primaryText?.getText()
 internal fun MusicItem.getUserName() = secondaryText?.getText()
+internal fun MusicItem.getAuthorBadgeType() = ownerBadges.getAuthorBadgeType()
 internal fun MusicItem.getThumbnails() = thumbnail
 internal fun MusicItem.getVideoId() = navigationEndpoint?.getVideoId()
 internal fun MusicItem.getPlaylistId() = navigationEndpoint?.getPlaylistId()
@@ -199,6 +226,7 @@ internal fun TileItem.getPlaylistIndex() = 0
 internal fun TileItem.getPercentWatched() = header?.tileHeaderRenderer?.thumbnailOverlays?.firstNotNullOfOrNull { it?.thumbnailOverlayResumePlaybackRenderer?.percentDurationWatched }
 internal fun TileItem.getStartTimeSeconds() = onSelectCommand?.getStartTimeSeconds()
 internal fun TileItem.getUserName() = null
+internal fun TileItem.getAuthorBadgeType() = ownerBadges.getAuthorBadgeType()
 internal fun TileItem.getPublishedTime() = null
 internal fun TileItem.getViewCountText() =
     YouTubeHelper.createInfo(*metadata?.tileMetadataRenderer?.lines?.map {
@@ -243,6 +271,7 @@ internal fun PlaylistItem.getBadgeText() = videoCountText?.getText()
 internal fun ChannelItem.getTitle() = title?.getText()
 internal fun ChannelItem.getThumbnails() = thumbnail
 internal fun ChannelItem.getChannelId() = channelId
+internal fun ChannelItem.getAuthorBadgeType() = ownerBadges.getAuthorBadgeType()
 internal fun ChannelItem.getBadgeText() = videoCountText?.getText()
 internal fun ChannelItem.getSubTitle() = subscriberCountText?.getText()
 
@@ -262,6 +291,7 @@ internal fun LockupItem.getSubTitle() = YouTubeHelper.createInfo(
     *metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel?.metadataRows?.mapNotNull {
         it?.metadataParts?.mapNotNull { it?.text?.getText() } }?.flatten()?.toTypedArray() ?: emptyArray<String>()
 )
+internal fun LockupItem.getAuthorBadgeType() = ownerBadges.getAuthorBadgeType()
 internal fun LockupItem.getVideoId() = rendererContext?.getVideoId()
 internal fun LockupItem.getPlaylistId() = rendererContext?.getPlaylistId()
 internal fun LockupItem.getThumbnails() = getThumbnailView()?.image
@@ -329,6 +359,11 @@ internal fun ItemWrapper.getPercentWatched() = getVideoItem()?.getPercentWatched
 internal fun ItemWrapper.getStartTimeSeconds() = getVideoItem()?.getStartTimeSeconds() ?: getTileItem()?.getStartTimeSeconds()
 internal fun ItemWrapper.getUserName() = getVideoItem()?.getUserName() ?: getMusicItem()?.getUserName() ?: getTileItem()?.getUserName()
     ?: getRadioItem()?.getUserName()
+internal fun ItemWrapper.getAuthorBadgeType() = getVideoItem()?.getAuthorBadgeType()
+    ?: getMusicItem()?.getAuthorBadgeType()
+    ?: getTileItem()?.getAuthorBadgeType()
+    ?: getChannelItem()?.getAuthorBadgeType()
+    ?: getLockupItem()?.getAuthorBadgeType()
 internal fun ItemWrapper.getPublishedTime() = getVideoItem()?.getPublishedTimeText() ?: getMusicItem()?.getViewsAndPublished() ?: getTileItem()?.getPublishedTime()
 internal fun ItemWrapper.getViewCountText() = getVideoItem()?.getViewCount() ?: getMusicItem()?.getViewsCountText() ?: getTileItem()?.getViewCountText()
 internal fun ItemWrapper.getUpcomingEventText() = getVideoItem()?.getUpcomingEventText() ?: getMusicItem()?.getUpcomingEventText()

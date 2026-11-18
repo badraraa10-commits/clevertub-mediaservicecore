@@ -82,6 +82,22 @@ class YouTubeContentService implements ContentService {
     }
 
     @Override
+    public Observable<List<MediaGroup>> getSearchObserve(
+            String searchText, int options, boolean saveSearchHistory) {
+        return RxHelper.fromCallable(() -> {
+            checkSigned();
+            return getSearchService2().getSearch(searchText, options, saveSearchHistory);
+        });
+    }
+
+    @Override
+    public void saveSearchHistory(String searchText) {
+        getSearchObserve(searchText, 0, true).subscribe(
+                result -> { },
+                error -> Log.e(TAG, "saveSearchHistory error: %s", error.getMessage()));
+    }
+
+    @Override
     public List<String> getSearchTags(String searchText) {
         checkSigned();
 
@@ -371,6 +387,22 @@ class YouTubeContentService implements ContentService {
     @Override
     public Observable<List<MediaGroup>> getChannelObserve(String channelId) {
         return getChannelObserve(channelId, null, null);
+    }
+
+    @Override
+    public Observable<String> getChannelBannerUrlObserve(String channelId) {
+        return RxHelper.fromCallable(() -> getBrowseService2().getChannelBannerUrl(channelId));
+    }
+
+    @Override
+    public Observable<String> getChannelDescriptionObserve(String channelId) {
+        return RxHelper.fromCallable(() -> getBrowseService2().getChannelDescription(channelId));
+    }
+
+    @Override
+    public Observable<String> getChannelArtistLogoUrlObserve(String artistName, List<String> videoTitles) {
+        return RxHelper.fromCallable(() ->
+                getBrowseService2().getChannelArtistLogoUrl(artistName, videoTitles));
     }
 
     @Override

@@ -13,7 +13,7 @@ internal class WrapperMediaItem(private val itemWrapper: ItemWrapper): BaseMedia
     override val videoIdItem by lazy { itemWrapper.getVideoId() }
     override val titleItem by lazy { itemWrapper.getTitle() }
     override val secondTitleItem by lazy {
-        val videoInfo = arrayOf(userName, viewCountText, publishedTime, upcomingEventText)
+        val videoInfo = arrayOf(userName, viewCountTextItem, publishedTime, upcomingEventText)
         val hasVideoInfo = !Helpers.allNulls(*videoInfo)
         if (hasVideoInfo) {
             YouTubeHelper.createInfo(*videoInfo)
@@ -23,8 +23,9 @@ internal class WrapperMediaItem(private val itemWrapper: ItemWrapper): BaseMedia
     }
     override val subTitle by lazy { itemWrapper.getSubTitle() } // quality tag (e.g. 4K, LIVE) or full second title
     override val userName by lazy { itemWrapper.getUserName() }
+    override val authorBadgeTypeItem by lazy { itemWrapper.getAuthorBadgeType() }
     override val publishedTime by lazy { itemWrapper.getPublishedTime() }
-    override val viewCountText by lazy { itemWrapper.getViewCountText() }
+    override val viewCountTextItem by lazy { itemWrapper.getViewCountText() }
     override val upcomingEventText by lazy { itemWrapper.getUpcomingEventText() }
     override val cardThumbImageUrl by lazy { itemWrapper.getThumbnails()?.getOptimalResThumbnailUrl() }
     override val backgroundThumbImageUrl by lazy { itemWrapper.getThumbnails()?.getHighResThumbnailUrl() }

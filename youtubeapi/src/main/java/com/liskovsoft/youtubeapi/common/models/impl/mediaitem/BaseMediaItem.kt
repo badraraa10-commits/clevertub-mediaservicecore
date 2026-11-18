@@ -45,7 +45,7 @@ open class BaseMediaItem : MediaItem {
     protected open val subTitle: CharSequence? = null
     protected open val userName: String? = null
     protected open val publishedTime: String? = null
-    protected open val viewCountText: CharSequence? = null
+    protected open val viewCountTextItem: CharSequence? = null
     protected open val upcomingEventText: String? = null
     protected open val lengthText: String? = null
     protected open val cardThumbImageUrl: String? = null
@@ -67,6 +67,7 @@ open class BaseMediaItem : MediaItem {
     protected open val hasNewContentItem: Boolean? = null
     protected open val hasUploadsItem: Boolean? = null
     protected open val searchQueryItem: String? = null
+    protected open val authorBadgeTypeItem: String? = null
 
     protected companion object {
         //var sId: Int = 0
@@ -108,6 +109,10 @@ open class BaseMediaItem : MediaItem {
 
     override fun getSecondTitle(): CharSequence? {
         return _secondTitleItem
+    }
+
+    override fun getViewCountText(): CharSequence? {
+        return viewCountTextItem
     }
 
     fun setSecondTitle(details: CharSequence?) {
@@ -212,6 +217,10 @@ open class BaseMediaItem : MediaItem {
 
     override fun getAuthor(): String? {
         return subTitle?.toString()
+    }
+
+    override fun getAuthorBadgeType(): String? {
+        return authorBadgeTypeItem
     }
 
     override fun getFeedbackToken(): String? {
