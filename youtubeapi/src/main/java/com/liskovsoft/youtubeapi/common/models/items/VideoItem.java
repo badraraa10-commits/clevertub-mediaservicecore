@@ -29,16 +29,18 @@ public class VideoItem {
     private String mChannelThumbnail;
     @JsonPath("$.title")
     private TextItem mTitle;
-    @JsonPath({"$.shortBylineText", "$.shortBylineText", "$.longBylineText"})
+    @JsonPath({"$.ownerText", "$.shortBylineText", "$.longBylineText"})
     private TextItem mUserName;
-    @JsonPath({"$.shortBylineText.runs[0].navigationEndpoint.browseEndpoint.browseId",
+    @JsonPath({"$.ownerText.runs[0].navigationEndpoint.browseEndpoint.browseId",
+               "$.shortBylineText.runs[0].navigationEndpoint.browseEndpoint.browseId",
                "$.longBylineText.runs[0].navigationEndpoint.browseEndpoint.browseId"})
     private String mChannelId;
     @JsonPath("$.menu.menuRenderer.items[*].menuNavigationItemRenderer.navigationEndpoint.browseEndpoint.browseId")
     private List<String> mMenuChannelId;
     @JsonPath("$.menu.menuRenderer.items[*].menuServiceItemRenderer.serviceEndpoint.feedbackEndpoint.feedbackToken")
     private List<String> mFeedbackToken;
-    @JsonPath({"$.shortBylineText.runs[0].navigationEndpoint.browseEndpoint.canonicalBaseUrl",
+    @JsonPath({"$.ownerText.runs[0].navigationEndpoint.browseEndpoint.canonicalBaseUrl",
+               "$.shortBylineText.runs[0].navigationEndpoint.browseEndpoint.canonicalBaseUrl",
                "$.longBylineText.runs[0].navigationEndpoint.browseEndpoint.canonicalBaseUrl"})
     private String mCanonicalChannelUrl;
     @JsonPath({"$.publishedTimeText.simpleText", "$.publishedTimeText.runs[0].text"})
@@ -109,7 +111,8 @@ public class VideoItem {
     }
 
     public String getChannelId() {
-        return mChannelId != null ? mChannelId : mMenuChannelId != null ? mMenuChannelId.get(0) : null;
+        return mChannelId != null ? mChannelId :
+                mMenuChannelId != null && !mMenuChannelId.isEmpty() ? mMenuChannelId.get(0) : null;
     }
 
     public String getCanonicalChannelUrl() {
@@ -183,6 +186,7 @@ public class VideoItem {
             List<String> styles, List<String> tooltips, List<String> labels) {
         int badgeCount = Math.max(styles == null ? 0 : styles.size(),
                 Math.max(tooltips == null ? 0 : tooltips.size(), labels == null ? 0 : labels.size()));
+        String fallbackBadgeType = null;
         for (int i = 0; i < badgeCount; i++) {
             String style = styles != null && i < styles.size() ? styles.get(i) : "";
             String tooltip = tooltips != null && i < tooltips.size() ? tooltips.get(i) : "";
@@ -195,13 +199,15 @@ public class VideoItem {
                 return "music";
             }
             if (badge.contains("GAMING") || badge.contains("GAME")) {
-                return "gaming";
+                fallbackBadgeType = "gaming";
             }
-            if (badge.contains("VERIFIED")) {
-                return "verified";
+            if (fallbackBadgeType == null &&
+                    (badge.contains("VERIFIED") || badge.contains("CHECK_CIRCLE") ||
+                            badge.contains("RADIO_BUTTON_CHECKED"))) {
+                fallbackBadgeType = "verified";
             }
         }
-        return null;
+        return fallbackBadgeType;
     }
 
     /**

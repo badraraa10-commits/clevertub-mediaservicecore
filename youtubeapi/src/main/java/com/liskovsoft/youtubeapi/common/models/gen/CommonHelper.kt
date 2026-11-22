@@ -119,7 +119,7 @@ private fun List<OwnerBadgeItem?>?.getAuthorBadgeType(): String? {
     }
 
     return com.liskovsoft.youtubeapi.common.models.items.VideoItem.findAuthorBadgeType(
-        badges.map { it.style },
+        badges.map { it.icon?.iconType ?: it.style },
         badges.map { it.tooltip },
         badges.map { it.label }
     )
@@ -291,7 +291,8 @@ internal fun LockupItem.getSubTitle() = YouTubeHelper.createInfo(
     *metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel?.metadataRows?.mapNotNull {
         it?.metadataParts?.mapNotNull { it?.text?.getText() } }?.flatten()?.toTypedArray() ?: emptyArray<String>()
 )
-internal fun LockupItem.getAuthorBadgeType() = ownerBadges.getAuthorBadgeType()
+internal fun LockupItem.getAuthorBadgeType() =
+    ownerBadges.getAuthorBadgeType() ?: badges.getAuthorBadgeType()
 internal fun LockupItem.getVideoId() = rendererContext?.getVideoId()
 internal fun LockupItem.getPlaylistId() = rendererContext?.getPlaylistId()
 internal fun LockupItem.getThumbnails() = getThumbnailView()?.image
@@ -303,7 +304,8 @@ internal fun LockupItem.getPercentWatched() = getOverlays()?.firstNotNullOfOrNul
 internal fun LockupItem.isEmpty() = getPercentWatched() == 100 && getBadgeText() == null
 internal fun LockupItem.getFeedbackTokens() =
     metadata?.lockupMetadataViewModel?.menuButton?.buttonViewModel?.onTap?.innertubeCommand?.getFeedbackTokens()
-internal fun LockupItem.getChannelId() = rendererContext?.getBrowseId()
+internal fun LockupItem.getChannelId() =
+    rendererContext?.getBrowseId() ?: contentId?.takeIf { it.startsWith("UC") }
 private fun LockupItem.getBadge() = getOverlays()?.firstNotNullOfOrNull { it?.thumbnailOverlayBadgeViewModel?.thumbnailBadges
     ?: it?.thumbnailBottomOverlayViewModel?.badges }?.firstNotNullOfOrNull { it?.thumbnailBadgeViewModel }
 private fun LockupItem.getOverlays() = getThumbnailView()?.overlays
@@ -328,6 +330,15 @@ internal fun ItemWrapper.getType(): Int {
         return MediaItem.TYPE_PLAYLIST
     if (getRadioItem() != null)
         return MediaItem.TYPE_PLAYLIST
+    if (getLockupItem() != null) {
+        val lockup = getLockupItem()
+        if (lockup?.getVideoId() != null)
+            return MediaItem.TYPE_VIDEO
+        if (lockup?.getPlaylistId() != null)
+            return MediaItem.TYPE_PLAYLIST
+        if (lockup?.getChannelId() != null)
+            return MediaItem.TYPE_CHANNEL
+    }
     if (getVideoItem() != null)
         return MediaItem.TYPE_VIDEO
     if (getMusicItem() != null)

@@ -61,6 +61,7 @@ public interface ContentService {
     Observable<List<MediaGroup>> getChannelObserve(String channelId);
     Observable<String> getChannelBannerUrlObserve(String channelId);
     Observable<String> getChannelDescriptionObserve(String channelId);
+    Observable<String> getChannelBadgeTypeObserve(String channelId);
     Observable<String> getChannelArtistLogoUrlObserve(String artistName, List<String> videoTitles);
     Observable<List<MediaGroup>> getChannelObserve(MediaItem item);
     Observable<List<MediaGroup>> getChannelSortingOptionsObserve(String channelId);

@@ -1,6 +1,7 @@
 package com.liskovsoft.youtubeapi.search;
 
 import com.liskovsoft.youtubeapi.common.helpers.PostDataHelper;
+import com.liskovsoft.youtubeapi.common.helpers.AppClient;
 
 public class SearchApiHelper {
     private static final String FIRST_SEARCH = "\"query\":\"%s\"";
@@ -16,6 +17,14 @@ public class SearchApiHelper {
         String search = params != null ?
                 String.format(FIRST_SEARCH_EXT, escape(searchText), params) : String.format(FIRST_SEARCH, escape(searchText));
         return PostDataHelper.createQueryTV(search);
+    }
+
+    public static String getRegionalTrendingQuery(String searchText, String countryCode) {
+        String search = String.format(FIRST_SEARCH_EXT, escape(searchText), "CAMSAhAB");
+        return PostDataHelper.createQueryForCountry(
+                AppClient.TV.getBrowseTemplate(),
+                search,
+                countryCode);
     }
 
     /**

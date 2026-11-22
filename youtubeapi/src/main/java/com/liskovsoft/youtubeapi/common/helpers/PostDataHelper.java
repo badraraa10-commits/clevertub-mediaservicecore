@@ -55,6 +55,10 @@ public class PostDataHelper {
         return createQuery(postTemplate, data1, data2, null, null);
     }
 
+    public static String createQueryForCountry(String postTemplate, String data, String country) {
+        return createQuery(postTemplate, null, data, null, country);
+    }
+
     private static String createQuery(String postTemplate, String data1, String data2, String language, String country) {
         LocaleManager localeManager = LocaleManager.instance();
         AppService appService = AppService.instance();

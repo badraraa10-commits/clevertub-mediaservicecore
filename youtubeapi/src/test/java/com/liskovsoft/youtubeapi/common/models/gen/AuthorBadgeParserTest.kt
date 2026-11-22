@@ -63,4 +63,55 @@ class AuthorBadgeParserTest {
 
         assertEquals("verified", item.getAuthorBadgeType())
     }
+
+    @Test
+    fun readsVerifiedBadgeFromIconType() {
+        val item = ItemWrapper(
+            gridChannelRenderer = ChannelItem(
+                thumbnail = null,
+                title = null,
+                displayName = null,
+                channelId = null,
+                videoCountText = null,
+                subscriberCountText = null,
+                ownerBadges = listOf(
+                    OwnerBadgeItem(
+                        OwnerBadgeMetadataRenderer(
+                            style = null,
+                            tooltip = null,
+                            label = null,
+                            icon = IconItem("CHECK_CIRCLE_THICK")
+                        )
+                    )
+                )
+            )
+        )
+
+        assertEquals("verified", item.getAuthorBadgeType())
+    }
+
+    @Test
+    fun identifiesLockupChannelAndPreservesVerifiedBadge() {
+        val item = ItemWrapper(
+            lockupViewModel = LockupItem(
+                contentImage = null,
+                metadata = null,
+                rendererContext = null,
+                contentId = "UC123",
+                ownerBadges = listOf(
+                    OwnerBadgeItem(
+                        OwnerBadgeMetadataRenderer(
+                            style = "BADGE_STYLE_TYPE_VERIFIED",
+                            tooltip = null,
+                            label = null
+                        )
+                    )
+                ),
+                badges = null
+            )
+        )
+
+        assertEquals(com.liskovsoft.mediaserviceinterfaces.data.MediaItem.TYPE_CHANNEL, item.getType())
+        assertEquals("verified", item.getAuthorBadgeType())
+    }
 }

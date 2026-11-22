@@ -24,6 +24,7 @@ public class YouTubeMediaItem implements MediaItem {
     private int mId;
     private String mTitle;
     private CharSequence mSecondTitle;
+    private CharSequence mViewCountText;
     private String mVideoId;
     private String mChannelId;
     private String mPlaylistId;
@@ -115,6 +116,7 @@ public class YouTubeMediaItem implements MediaItem {
                 item.getPublishedTime(),
                 item.getViewCountText(),
                 item.getUpcomingEventText());
+        video.mViewCountText = item.getViewCountText();
         video.mCardImageUrl = YouTubeHelper.findOptimalResThumbnailUrl(item.getThumbnails());
         video.mBackgroundImageUrl = YouTubeHelper.findHighResThumbnailUrl(item.getThumbnails());
         video.mProductionDate = item.getPublishedTime();
@@ -154,6 +156,8 @@ public class YouTubeMediaItem implements MediaItem {
                 item.getPublishedDate(),
                 item.getShortViewCountText() != null ? item.getShortViewCountText() : item.getViewCountText(),
                 item.getUpcomingEventText());
+        video.mViewCountText = item.getShortViewCountText() != null
+                ? item.getShortViewCountText() : item.getViewCountText();
         video.mCardImageUrl = YouTubeHelper.findOptimalResThumbnailUrl(item.getThumbnails());
         video.mBackgroundImageUrl = YouTubeHelper.findHighResThumbnailUrl(item.getThumbnails());
         video.mProductionDate = item.getPublishedDate();
@@ -329,6 +333,11 @@ public class YouTubeMediaItem implements MediaItem {
     @Override
     public String getTitle() {
         return mTitle;
+    }
+
+    @Override
+    public CharSequence getViewCountText() {
+        return mViewCountText;
     }
 
     public void setTitle(String title) {

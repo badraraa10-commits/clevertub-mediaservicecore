@@ -2,12 +2,16 @@ package com.liskovsoft.youtubeapi.browse.v2
 
 import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup
 import com.liskovsoft.mediaserviceinterfaces.data.MediaItem
+import com.liskovsoft.googlecommon.common.locale.LocaleManager
 import com.liskovsoft.youtubeapi.browse.v2.gen.*
 import com.liskovsoft.youtubeapi.common.helpers.AppClient
 import com.liskovsoft.youtubeapi.common.models.impl.mediagroup.*
 import com.liskovsoft.googlecommon.common.helpers.RetrofitHelper
 import com.liskovsoft.sharedutils.okhttp.OkHttpManager
 import com.liskovsoft.youtubeapi.common.helpers.PostDataHelper
+import com.liskovsoft.youtubeapi.search.SearchApiHelper
+import com.liskovsoft.youtubeapi.search.v2.SearchApi
+import com.liskovsoft.youtubeapi.search.v2.gen.getSections
 import com.liskovsoft.youtubeapi.common.models.gen.ItemWrapper
 import com.liskovsoft.youtubeapi.common.models.gen.getPlaylistId
 import com.liskovsoft.youtubeapi.common.models.impl.mediaitem.ShortsMediaItem
@@ -70,6 +74,7 @@ private fun findArtistLogo(node: JsonElement?): JsonObject? {
 
 internal open class BrowseService2 {
     private val mBrowseApi = RetrofitHelper.create(BrowseApi::class.java)
+    private val mSearchApi = RetrofitHelper.create(SearchApi::class.java)
 
     //fun getHome(): List<MediaGroup?>? {
     //    val home = getBrowseRows(BrowseApiHelper.getHomeQueryWeb(), MediaGroup.TYPE_HOME)
@@ -88,7 +93,22 @@ internal open class BrowseService2 {
     }
 
     fun getTrending(): List<MediaGroup?>? {
-        return getBrowseRowsWeb(BrowseApiHelper.getTrendingQuery(AppClient.WEB), MediaGroup.TYPE_TRENDING)
+        val localeManager = LocaleManager.instance()
+        val accountCountry = TrendingHelper.normalizeAccountCountry(localeManager.country)
+        val displayLocale = Locale.forLanguageTag(localeManager.language.orEmpty())
+            .takeIf { it.language.isNotEmpty() } ?: Locale.getDefault()
+
+        return TrendingHelper.getCountryCodes(accountCountry).mapIndexedNotNull { index, countryCode ->
+            val countryName = Locale("", countryCode).getDisplayCountry(Locale.US).ifBlank { countryCode }
+            val query = SearchApiHelper.getRegionalTrendingQuery("trending $countryName", countryCode)
+            val searchResult = RetrofitHelper.get(mSearchApi.getSearchResult(query))
+            val rows = searchResult?.getSections()?.mapNotNull {
+                it?.let { section -> SearchSectionMediaGroup(section) }
+            }
+            val title = TrendingHelper.getCountryTitle(countryCode, index == 0, displayLocale)
+
+            TrendingHelper.createCountryGroup(rows, title)
+        }.takeIf { it.isNotEmpty() }
     }
 
     fun getSports(): Pair<List<MediaGroup?>?, String?>? {
@@ -456,6 +476,14 @@ internal open class BrowseService2 {
         }
 
         return findChannelDescription(getChannelPageData(channelId))
+    }
+
+    fun getChannelBadgeType(channelId: String?): String? {
+        if (channelId.isNullOrEmpty()) {
+            return null
+        }
+
+        return getChannelPageData(channelId)?.getChannelBadgeType()
     }
 
     fun getChannelArtistLogoUrl(artistName: String?, videoTitles: List<String>?): String? {

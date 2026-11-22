@@ -400,6 +400,17 @@ class YouTubeContentService implements ContentService {
     }
 
     @Override
+    public Observable<String> getChannelBadgeTypeObserve(String channelId) {
+        return RxHelper.create(emitter -> {
+            String badgeType = getBrowseService2().getChannelBadgeType(channelId);
+            if (badgeType != null) {
+                emitter.onNext(badgeType);
+            }
+            emitter.onComplete();
+        });
+    }
+
+    @Override
     public Observable<String> getChannelArtistLogoUrlObserve(String artistName, List<String> videoTitles) {
         return RxHelper.fromCallable(() ->
                 getBrowseService2().getChannelArtistLogoUrl(artistName, videoTitles));

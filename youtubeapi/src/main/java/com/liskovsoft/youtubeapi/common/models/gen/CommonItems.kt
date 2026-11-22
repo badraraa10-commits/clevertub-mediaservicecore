@@ -333,7 +333,8 @@ internal data class OwnerBadgeItem(
 internal data class OwnerBadgeMetadataRenderer(
     val style: String?,
     val tooltip: String?,
-    val label: String?
+    val label: String?,
+    val icon: IconItem? = null
 )
 
 internal data class VideoItem(
@@ -490,7 +491,8 @@ internal data class LockupItem(
     val metadata: MetadataItem?, // title, subtitle, channelId
     val rendererContext: RendererContext?, // videoId
     val contentId: String?,
-    val ownerBadges: List<OwnerBadgeItem?>? = null
+    val ownerBadges: List<OwnerBadgeItem?>? = null,
+    val badges: List<OwnerBadgeItem?>? = null
 ) {
     data class ContentImage(
         val thumbnailViewModel: ThumbnailViewModel?,

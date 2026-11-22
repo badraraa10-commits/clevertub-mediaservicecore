@@ -68,6 +68,7 @@ internal object BrowseApiHelper {
         return PostDataHelper.createQuery(client.browseTemplate, HYPE)
     }
 
+
     fun getChannelQuery(client: AppClient, channelId: String, params: String? = null): String {
         val channelTemplate =
             if (params != null) String.format(CHANNEL_FULL, channelId, params) else String.format(CHANNEL, channelId)
