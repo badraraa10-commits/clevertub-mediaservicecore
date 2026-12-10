@@ -1,5 +1,6 @@
 package com.liskovsoft.youtubeapi.next.v2
 
+import com.google.gson.JsonElement
 import com.liskovsoft.googlecommon.common.converters.gson.WithGson
 import com.liskovsoft.youtubeapi.next.v2.gen.DislikesResult
 import com.liskovsoft.youtubeapi.next.v2.gen.UnlocalizedTitleResult
@@ -17,6 +18,17 @@ internal interface WatchNextApi {
     @Headers("Content-Type: application/json")
     @POST("https://www.youtube.com/youtubei/v1/next")
     fun getWatchNextResult(@Body watchNextQuery: String, @Header("X-Goog-Visitor-Id") visitorId: String): Call<WatchNextResult?>
+
+    @Headers("Content-Type: application/json")
+    @POST("https://www.youtube.com/youtubei/v1/next")
+    fun getWatchNextResultRaw(
+        @Body watchNextQuery: String,
+        @Header("X-Goog-Visitor-Id") visitorId: String
+    ): Call<JsonElement?>
+
+    @Headers("Content-Type: application/json")
+    @POST("https://www.youtube.com/youtubei/v1/next")
+    fun getWatchNextResultRaw(@Body watchNextQuery: String): Call<JsonElement?>
 
     @Headers("Content-Type: application/json")
     @POST("https://www.youtube.com/youtubei/v1/next")

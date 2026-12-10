@@ -26,4 +26,10 @@ internal data class ChatItemImpl(val liveChatAction: LiveChatAction): ChatItem {
     override fun getAuthorPhoto(): String? {
         return messageRenderer?.authorPhoto?.getOptimalResThumbnailUrl()
     }
+
+    override fun getTimestampMs(): Long {
+        return messageRenderer?.timestampUsec?.toLongOrNull()?.div(1_000) ?: -1
+    }
+
+    override fun getTimelinePositionMs(): Long = -1
 }

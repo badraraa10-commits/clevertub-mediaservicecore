@@ -5,6 +5,8 @@ import com.liskovsoft.mediaserviceinterfaces.data.ChapterItem
 import com.liskovsoft.mediaserviceinterfaces.data.NotificationState
 import com.liskovsoft.mediaserviceinterfaces.data.PlaylistInfo
 import com.liskovsoft.googlecommon.common.helpers.ServiceHelper
+import com.liskovsoft.sharedutils.mylogger.Log
+import com.liskovsoft.youtubeapi.BuildConfig
 import com.liskovsoft.youtubeapi.common.models.gen.*
 import com.liskovsoft.youtubeapi.next.v2.gen.WatchNextResult
 import com.liskovsoft.youtubeapi.common.models.impl.mediagroup.SuggestionsGroup
@@ -17,8 +19,24 @@ import com.liskovsoft.youtubeapi.notifications.NotificationStateImplWrapper
 
 internal data class MediaItemMetadataImpl(private val watchNextResult: WatchNextResult,
                                  private val suggestionsResult: WatchNextResult? = null) : MediaItemMetadata {
+    private val TAG = MediaItemMetadataImpl::class.simpleName
+
     private val channelIdItem by lazy {
-        videoDetails?.getChannelId() ?: videoOwner?.getChannelId() ?: channelOwner?.getChannelId()
+        val videoDetailsChannelId = videoDetails?.getChannelId()
+        if (videoDetailsChannelId != null) {
+            logLiveChatChannelIdSource("watchNext.videoDetails.channelId")
+            return@lazy videoDetailsChannelId
+        }
+        val videoOwnerChannelId = videoOwner?.getChannelId()
+        if (videoOwnerChannelId != null) {
+            logLiveChatChannelIdSource("watchNext.videoMetadata.videoOwner.channelId")
+            return@lazy videoOwnerChannelId
+        }
+        val channelOwnerChannelId = channelOwner?.getChannelId()
+        if (channelOwnerChannelId != null) {
+            logLiveChatChannelIdSource("watchNext.transportControls.channelOwner.channelId")
+        }
+        channelOwnerChannelId
     }
     private val percentWatchedItem by lazy {
         videoMetadata?.getPercentWatched() ?: 0
@@ -267,6 +285,12 @@ internal data class MediaItemMetadataImpl(private val watchNextResult: WatchNext
 
     override fun getChannelId(): String? {
         return channelIdItem
+    }
+
+    private fun logLiveChatChannelIdSource(source: String) {
+        if (BuildConfig.DEBUG && liveChatKeyItem != null) {
+            Log.d(TAG, "Live-chat channelId source=$source")
+        }
     }
 
     override fun getPercentWatched(): Int {

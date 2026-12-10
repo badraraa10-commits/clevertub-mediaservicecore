@@ -1,5 +1,6 @@
 package com.liskovsoft.youtubeapi.chat
 
+import com.google.gson.JsonElement
 import com.liskovsoft.youtubeapi.chat.gen.LiveChatResult
 import com.liskovsoft.googlecommon.common.converters.gson.WithGson
 import retrofit2.Call
@@ -12,4 +13,9 @@ internal interface LiveChatApi {
     @Headers("Content-Type: application/json")
     @POST("https://www.youtube.com/youtubei/v1/live_chat/get_live_chat")
     fun getLiveChat(@Body chatQuery: String?): Call<LiveChatResult?>
+
+    @Headers("Content-Type: application/json")
+    @POST("https://www.youtube.com/youtubei/v1/live_chat/get_live_chat")
+    fun getLiveChatRaw(@Body chatQuery: String?): Call<JsonElement?>
+
 }

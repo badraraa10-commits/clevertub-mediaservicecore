@@ -15,10 +15,22 @@ public interface CommentItem {
     String getPublishedDate();
     @Nullable
     String getNestedCommentsKey();
+    @Nullable
+    String getReplyParams();
+    @Nullable
+    String getReplyAction();
+    @Nullable
+    default String getDeleteCommentParams() {
+        return null;
+    }
+    default boolean isOwnComment() {
+        return getDeleteCommentParams() != null;
+    }
     boolean isLiked();
     @Nullable
     String getLikeCount();
     @Nullable
     String getReplyCount();
+    boolean isTopLevelComment();
     boolean isEmpty();
 }

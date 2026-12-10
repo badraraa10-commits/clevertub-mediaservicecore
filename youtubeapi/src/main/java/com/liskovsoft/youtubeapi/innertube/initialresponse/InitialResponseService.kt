@@ -16,6 +16,7 @@ import java.util.regex.Pattern
 
 internal object InitialResponseService {
     private val YT_INITIAL_PLAYER_RESPONSE_RE: Pattern = Pattern.compile("""ytInitialPlayerResponse\s*=""")
+    private val YT_INITIAL_DATA_RE: Pattern = Pattern.compile("""ytInitialData\s*=""")
 
     @Suppress("UNCHECKED_CAST")
     @JvmStatic
@@ -43,6 +44,20 @@ internal object InitialResponseService {
         }
 
         return null
+    }
+
+    fun getInitialData(videoId: String, auth: Boolean = false): com.google.gson.JsonElement? {
+        val result = makeRequest(
+            "https://www.youtube.com/watch?v=$videoId&bpctr=9999999999&has_verified=1",
+            auth
+        ) ?: return null
+
+        val json = JSInterpret.searchJson(YT_INITIAL_DATA_RE, result) ?: return null
+        return try {
+            Gson().fromJson(json, com.google.gson.JsonElement::class.java)
+        } catch (_: JsonSyntaxException) {
+            null
+        }
     }
 
     private fun getPlayerResponse(videoId: String, auth: Boolean = false): String? {

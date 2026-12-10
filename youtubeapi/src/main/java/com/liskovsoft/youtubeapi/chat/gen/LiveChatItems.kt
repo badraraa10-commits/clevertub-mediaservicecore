@@ -25,7 +25,8 @@ internal data class LiveChatTextMessageRenderer(
     val authorName: TextItem?,
     val authorPhoto: ThumbnailItem?,
     val id: String?,
-    val authorExternalChannelId: String?
+    val authorExternalChannelId: String?,
+    val timestampUsec: String?
 )
 
 internal data class LiveChatBannerHeaderRendererItem(

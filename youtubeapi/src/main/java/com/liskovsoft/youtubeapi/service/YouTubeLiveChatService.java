@@ -32,4 +32,18 @@ class YouTubeLiveChatService implements LiveChatService {
             emitter.onComplete();
         });
     }
+
+    @Override
+    public Observable<Boolean> sendMessageObserve(String videoId, String channelId, String chatKey, String text) {
+        return RxHelper.fromCallable(() -> {
+            if (videoId == null || videoId.trim().isEmpty()) {
+                throw new IllegalStateException("Could not identify the live stream.");
+            }
+            if (text == null || text.trim().isEmpty()) {
+                throw new IllegalArgumentException("Live-chat message can't be empty.");
+            }
+            mLiveChatServiceInt.sendMessage(videoId, channelId, chatKey, text.trim());
+            return true;
+        });
+    }
 }
